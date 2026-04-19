@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monster Card Request Builder</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel2: #1f2937;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #f59e0b;
+      --accent2: #38bdf8;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #0b1120 0%, #111827 100%);
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    h1 { margin: 0 0 8px; font-size: 2rem; }
+    .sub { color: var(--muted); margin-bottom: 20px; line-height: 1.4; }
+    .status {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #e0f2fe;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      min-height: 50px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 20px;
+    }
+    .panel {
+      background: rgba(17, 24, 39, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .panel h2 { margin-top: 0; font-size: 1.2rem; }
+    .preview-shell {
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    .preview-box {
+      background: #020617;
+      border: 2px dashed #475569;
+      border-radius: 16px;
+      min-height: 360px;
+      overflow: hidden;
+      position: relative;
+      isolation: isolate;
+      display: block;
+    }
+    .preview-box img,
+    .preview-box video {
+      -webkit-transform: translateZ(0);
+
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      background: #000;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .capture-card {
+      background: #0b1220;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 360px;
+    }
+    .capture-mini {
+      position: relative;
+      background: #020617;
+      border: 2px dashed #475569;
+      border-radius: 16px;
+      min-height: 300px;
+      overflow: hidden;
+      display: block;
+    }
+    .capture-mini img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      background: #000;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .placeholder {
+      color: #94a3b8;
+      text-align: center;
+      padding: 24px;
+      line-height: 1.4;
+    }
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .field-inline {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: start;
+    }
+    .field-inline textarea,
+    .field-inline input[type="text"] {
+      margin: 0;
+    }
+    .mic-btn.active {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      border-color: #f87171;
+    }
+    button, .fake-button, select, input[type="text"], textarea { font: inherit; }
+    button, .fake-button {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      background: var(--panel2);
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.2s ease, background 0.2s ease;
+      border: 1px solid #475569;
+    }
+    button:hover, .fake-button:hover { transform: translateY(-1px); }
+    button.primary { background: linear-gradient(135deg, #f59e0b, #f97316); border-color: #fb923c; color: #1f2937; font-weight: 700; }
+    button.secondary { background: linear-gradient(135deg, #0ea5e9, #2563eb); border-color: #60a5fa; }
+    button.success { background: linear-gradient(135deg, #22c55e, #16a34a); border-color: #4ade80; }
+    button.warn { background: linear-gradient(135deg, #f59e0b, #eab308); border-color: #fde68a; color: #111827; }
+    button.danger { background: linear-gradient(135deg, #ef4444, #dc2626); border-color: #f87171; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-weight: 700; margin-bottom: 6px; }
+    textarea, input[type="text"] {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: var(--text);
+      padding: 12px;
+    }
+    textarea {
+      min-height: 180px;
+      resize: vertical;
+      line-height: 1.4;
+    }
+    .tiny { color: var(--muted); font-size: 0.92rem; line-height: 1.35; }
+    .path-box {
+      padding: 12px;
+      border-radius: 14px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      word-break: break-word;
+      min-height: 50px;
+    }
+    .prompt-box {
+      white-space: pre-wrap;
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 12px;
+      color: #e2e8f0;
+      max-height: 320px;
+      overflow: auto;
+      font-size: 0.95rem;
+      line-height: 1.45;
+    }
+    .checklist {
+      margin-top: 16px;
+      padding: 12px;
+      background: #0b1220;
+      border: 1px solid #334155;
+      border-radius: 14px;
+    }
+    .checklist ul { margin: 8px 0 0 20px; padding: 0; }
+    .checklist li { margin: 6px 0; color: #e2e8f0; }
+    .tag {
+      display: inline-block;
+      font-size: 0.82rem;
+      color: #111827;
+      background: #fcd34d;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      margin-left: 8px;
+    }
+    .camera-overlay-controls {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      z-index: 3;
+    }
+    .camera-badge {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      background: rgba(2, 6, 23, 0.82);
+      border: 1px solid #475569;
+      color: #f8fafc;
+      padding: 8px 12px;
+      border-radius: 999px;
+      z-index: 3;
+      font-size: 0.92rem;
+    }
+    .flash {
+      position: absolute;
+      inset: 0;
+      background: white;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .flash.active {
+      animation: flashAnim 300ms ease;
+    }
+    @keyframes flashAnim {
+      0% { opacity: 0; }
+      20% { opacity: 0.9; }
+      100% { opacity: 0; }
+    }
+    .fly-thumb {
+      position: fixed;
+      z-index: 9999;
+      border-radius: 14px;
+      border: 2px solid rgba(255,255,255,0.9);
+      box-shadow: 0 12px 28px rgba(0,0,0,0.35);
+      overflow: hidden;
+      pointer-events: none;
+      background: #000;
+    }
+    .fly-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: rgba(34, 197, 94, 0.96);
+      color: white;
+      padding: 14px 18px;
+      border-radius: 14px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.28);
+      z-index: 10000;
+      opacity: 0;
+      transform: translateY(-10px);
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+      font-weight: 700;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    [hidden] { display: none !important; }
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: 1fr; }
+      .preview-shell { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Monster Card Request Builder</h1>
+    <div class="sub">
+      Kids can choose a drawing, type or dictate a name and description, and save a request package into your shared folder.
+      On your PC, open the saved <strong>.txt</strong> file, upload the matching image to ChatGPT, and use the prompt text.
+    </div>
+
+    <div class="status" id="status">Ready. First, choose a shared output folder.</div>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>1) Drawing</h2>
+        <div class="preview-shell">
+          <div class="preview-box" id="previewBox">
+            
+            <img id="drawingPreview" alt="Drawing preview" hidden />
+            <video id="cameraPreview" autoplay playsinline hidden></video>
+            <div class="camera-badge" id="cameraBadge" hidden>Camera is live</div>
+            <div class="camera-overlay-controls" id="cameraControls" hidden>
+              <button id="snapBtn" class="warn" disabled>Take Picture</button>
+              <button id="stopCameraBtn" class="danger" disabled>Stop Camera</button>
+            </div>
+            <div class="flash" id="cameraFlash"></div>
+          </div>
+
+          <div class="capture-card">
+            <strong>Captured / Selected Image</strong>
+            <div class="capture-mini" id="captureMini">
+<img id="capturePreview" alt="Captured image preview" hidden />
+            </div>
+            <div class="tiny">The camera stays large while you line up the drawing. After you snap a picture, it animates over into the saved image box.</div>
+          </div>
+        </div>
+
+        <div class="button-row">
+          <input id="fileInput" type="file" accept="image/*" hidden />
+          <button id="importBtn" class="secondary">Import Drawing</button>
+          <button id="cameraBtn">Start Camera</button>
+        </div>
+        <div class="tiny" style="margin-top: 10px;">
+          Camera access works best when this page is opened from <strong>localhost</strong> in Chrome or Edge.
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>2) Description</h2>
+        <div class="field">
+          <label for="monsterName">Monster Name (optional)</label>
+          <div class="field-inline">
+            <input id="monsterName" type="text" placeholder="Leave blank if ChatGPT should make up a name." />
+            <button id="nameMicBtn" class="mic-btn">🎤 Name</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="descriptionBox">Describe the monster</label>
+          <div class="field-inline">
+            <textarea id="descriptionBox" placeholder="What does it look like? What powers does it have? What is it doing?"></textarea>
+            <button id="descriptionMicBtn" class="mic-btn">🎤 Description</button>
+          </div>
+        </div>
+        <div class="button-row">
+          <button id="clearTextBtn">Clear Text</button>
+        </div>
+        <div class="tiny" style="margin-top: 10px;">
+          The mic buttons type live while you speak when supported by your browser.
+        </div>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top: 20px;">
+      <div class="panel">
+        <h2>3) Shared Save Location <span class="tag">for Dad's PC</span></h2>
+        <div class="path-box" id="folderPathDisplay">No folder selected yet.</div>
+        <div class="button-row">
+          <button id="selectFolderBtn" class="primary">Choose Shared Folder</button>
+        </div>
+        <div class="tiny" style="margin-top: 10px;">
+          Use a shared network folder, synced cloud folder, or any other folder that you can access from your PC.
+        </div>
+
+        <div class="checklist">
+          <strong>Best setup:</strong>
+          <ul>
+            <li>Open this page in Chrome or Edge on the kids' Mac.</li>
+            <li>Choose a network share, synced cloud folder, or other shared location.</li>
+            <li>Each save creates one <strong>.zip</strong> file that contains the prompt text file and the matching image file.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>4) Prompt Preview</h2>
+        <div class="prompt-box" id="promptPreview">Your final ChatGPT prompt will appear here.</div>
+        <div class="button-row">
+          <button id="buildPromptBtn">Build Prompt</button>
+          <button id="copyPromptBtn" disabled>Copy Prompt</button>
+          <button id="saveRequestBtn" class="success" disabled>Save Request Files</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="captureCanvas" hidden></canvas>
+  <div class="toast" id="saveToast">Files saved successfully.</div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script>
+    const statusEl = document.getElementById('status');
+    const fileInput = document.getElementById('fileInput');
+    const importBtn = document.getElementById('importBtn');
+    const cameraBtn = document.getElementById('cameraBtn');
+    const snapBtn = document.getElementById('snapBtn');
+    const stopCameraBtn = document.getElementById('stopCameraBtn');
+    const previewBox = document.getElementById('previewBox');
+    const previewImg = document.getElementById('drawingPreview');
+    const previewVideo = document.getElementById('cameraPreview');
+    const previewPlaceholder = document.getElementById('previewPlaceholder');
+    const capturePreview = document.getElementById('capturePreview');
+    const cameraControls = document.getElementById('cameraControls');
+    const cameraBadge = document.getElementById('cameraBadge');
+    const cameraFlash = document.getElementById('cameraFlash');
+    const captureMini = document.getElementById('captureMini');
+    const descriptionBox = document.getElementById('descriptionBox');
+    const monsterName = document.getElementById('monsterName');
+    const nameMicBtn = document.getElementById('nameMicBtn');
+    const descriptionMicBtn = document.getElementById('descriptionMicBtn');
+    const clearTextBtn = document.getElementById('clearTextBtn');
+    const folderPathDisplay = document.getElementById('folderPathDisplay');
+    const selectFolderBtn = document.getElementById('selectFolderBtn');
+    const buildPromptBtn = document.getElementById('buildPromptBtn');
+    const copyPromptBtn = document.getElementById('copyPromptBtn');
+    const saveRequestBtn = document.getElementById('saveRequestBtn');
+    const promptPreview = document.getElementById('promptPreview');
+    const captureCanvas = document.getElementById('captureCanvas');
+    const saveToast = document.getElementById('saveToast');
+
+    let activeImageBlob = null;
+    let activeImageExtension = 'png';
+    let activeImageFileName = '';
+    let cameraStream = null;
+    let directoryHandle = null;
+    let currentPrompt = '';
+    let recognition = null;
+    let isListening = false;
+    let currentSpeechTarget = null;
+    let speechBaseValue = '';
+
+    function setStatus(message, isError = false) {
+      statusEl.textContent = message;
+      statusEl.style.borderColor = isError ? 'rgba(239, 68, 68, 0.55)' : 'rgba(56, 189, 248, 0.4)';
+      statusEl.style.background = isError ? 'rgba(239, 68, 68, 0.14)' : 'rgba(56, 189, 248, 0.12)';
+    }
+
+    let toastTimer = null;
+
+    function showToast(message) {
+      saveToast.textContent = message;
+      saveToast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => saveToast.classList.remove('show'), 2000);
+    }
+
+    function resetLargePreview() {
+  previewVideo.hidden = true;
+  previewVideo.srcObject = null;
+  previewImg.hidden = true;
+  previewImg.removeAttribute('src');
+}
+
+    
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+    }
+
+function sanitizeFilePart(value) {
+      return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
+    }
+
+    function makeTimestamp() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mi = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      return `${yyyy}${mm}${dd}-${hh}${mi}${ss}`;
+    }
+
+    function showSavedImage(url) {
+      capturePreview.src = url;
+      capturePreview.hidden = false;
+    }
+
+    function setMicButtons() {
+      const nameActive = isListening && currentSpeechTarget === monsterName;
+      const descActive = isListening && currentSpeechTarget === descriptionBox;
+      nameMicBtn.classList.toggle('active', nameActive);
+      descriptionMicBtn.classList.toggle('active', descActive);
+      nameMicBtn.textContent = nameActive ? '■ Stop Name' : '🎤 Name';
+      descriptionMicBtn.textContent = descActive ? '■ Stop Description' : '🎤 Description';
+    }
+
+    function buildPrompt() {
+      const desc = descriptionBox.value.trim();
+      const name = monsterName.value.trim();
+      if (!desc) {
+        setStatus('Please type or dictate a description first.', true);
+        return '';
+      }
+
+      const prompt = `Please use the uploaded drawing image as the source reference for this child-created monster.\n\nCreate a single finished fantasy trading-card-style image in portrait orientation that is inspired by the Yu-Gi-Oh monster cards.\n\nImportant rules:\n- This is based on a child's hand-drawn creature.\n- Preserve the main identity, shapes, and special features from the drawing.\n- Make it dramatic, ultra-detailed, imaginative, polished, and child-friendly.\n- Do not make it gory, disturbing, sexualized, or overly scary.\n- Keep the final result print-friendly and clearly framed like a custom monster card.\n- Match standard Yu-Gi-Oh card proportions as closely as possible: 2.25 inches by 3.25 inches.\n- Add a name, type, short description, level stars, ATK, DEF, and HP to the card.\n- If the child already provided a name, use it. If not, make up a fitting name.\n\nChild-provided name: ${name || '(none provided — please create one if needed)'}\n\nChild description:\n${desc}`;
+
+      currentPrompt = prompt;
+      promptPreview.textContent = prompt;
+      copyPromptBtn.disabled = false;
+      saveRequestBtn.disabled = !activeImageBlob;
+      return prompt;
+    }
+
+    function featureSpeechRecognition() {
+      return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    }
+
+    function ensureRecognition() {
+      const SpeechRecognitionCtor = featureSpeechRecognition();
+      if (!SpeechRecognitionCtor) return null;
+      if (recognition) return recognition;
+      recognition = new SpeechRecognitionCtor();
+      recognition.lang = 'en-US';
+      recognition.interimResults = true;
+      recognition.continuous = true;
+
+      recognition.onstart = () => {
+        isListening = true;
+        setMicButtons();
+        const label = currentSpeechTarget === monsterName ? 'name' : 'description';
+        setStatus(`Listening for the ${label}. Speak clearly into the microphone.`);
+      };
+
+      recognition.onresult = (event) => {
+        if (!currentSpeechTarget) return;
+        let finalText = '';
+        let interimText = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const piece = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalText += piece;
+          } else {
+            interimText += piece;
+          }
+        }
+        const base = speechBaseValue;
+        const combined = `${base}${finalText}${interimText}`.trim();
+        currentSpeechTarget.value = combined;
+        if (finalText) {
+          speechBaseValue = `${base}${finalText}`.trim() + (currentSpeechTarget === descriptionBox ? ' ' : '');
+        }
+      };
+
+      recognition.onerror = (event) => {
+        isListening = false;
+        currentSpeechTarget = null;
+        setMicButtons();
+        setStatus(`Microphone transcription error: ${event.error}`, true);
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        currentSpeechTarget = null;
+        speechBaseValue = '';
+        setMicButtons();
+        setStatus('Mic finished. You can build the prompt or record again.');
+      };
+
+      return recognition;
+    }
+
+    function startListening(target) {
+      const rec = ensureRecognition();
+      if (!rec) {
+        setStatus('Speech recognition is not supported in this browser. You can still type the text.', true);
+        return;
+      }
+      if (isListening && currentSpeechTarget === target) {
+        rec.stop();
+        return;
+      }
+      if (isListening) {
+        rec.stop();
+      }
+      currentSpeechTarget = target;
+      speechBaseValue = target.value ? `${target.value.trim()} ` : '';
+      try {
+        rec.start();
+      } catch (err) {
+        setStatus(`Could not start microphone transcription: ${err.message}`, true);
+      }
+      setMicButtons();
+    }
+
+    async function startCamera() {
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error('Camera access is not available in this browser.');
+    }
+    if (cameraStream) {
+      setStatus('Camera is already running.');
+      return;
+    }
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    cameraStream = stream;
+
+    previewImg.hidden = true;
+    previewImg.removeAttribute('src');
+    previewVideo.srcObject = stream;
+    previewVideo.hidden = false;
+
+    snapBtn.disabled = false;
+    stopCameraBtn.disabled = false;
+    cameraControls.hidden = false;
+    cameraBadge.hidden = false;
+    setStatus('Camera started. Position the drawing, then click Take Picture.');
+  } catch (err) {
+    setStatus(`Could not start camera: ${err.message}`, true);
+  }
+}
+
+    function stopCamera(updateStatus = true) {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+  }
+  previewVideo.srcObject = null;
+  previewVideo.hidden = true;
+  cameraControls.hidden = true;
+  cameraBadge.hidden = true;
+  snapBtn.disabled = true;
+  stopCameraBtn.disabled = true;
+  if (updateStatus) setStatus('Camera stopped.');
+}
+
+    function animateCaptureToSaved(blobUrl) {
+      const sourceRect = previewBox.getBoundingClientRect();
+      const targetRect = captureMini.getBoundingClientRect();
+      const flyer = document.createElement('div');
+      flyer.className = 'fly-thumb';
+      flyer.style.left = `${sourceRect.left}px`;
+      flyer.style.top = `${sourceRect.top}px`;
+      flyer.style.width = `${sourceRect.width}px`;
+      flyer.style.height = `${sourceRect.height}px`;
+      flyer.innerHTML = `<img src="${blobUrl}" alt="Flying capture thumbnail">`;
+      document.body.appendChild(flyer);
+
+      requestAnimationFrame(() => {
+        flyer.style.transition = 'all 600ms cubic-bezier(.22,.8,.22,1)';
+        flyer.style.left = `${targetRect.left}px`;
+        flyer.style.top = `${targetRect.top}px`;
+        flyer.style.width = `${targetRect.width}px`;
+        flyer.style.height = `${targetRect.height}px`;
+        flyer.style.opacity = '0.85';
+      });
+
+      setTimeout(() => flyer.remove(), 700);
+    }
+
+    async function selectFolder() {
+  setStatus('This browser will save the two files using its normal download location. In Safari, set the download folder in Safari settings if you want the files to go to a shared folder automatically.');
+}
+
+        async function saveRequestFiles() {
+      const desc = descriptionBox.value.trim();
+      if (!activeImageBlob) {
+        setStatus('Please import or capture a drawing image first.', true);
+        return;
+      }
+      if (!desc) {
+        setStatus('Please add a description first.', true);
+        return;
+      }
+      const prompt = currentPrompt || buildPrompt();
+      if (!prompt) return;
+
+      const baseStem = `${makeTimestamp()}_${sanitizeFilePart(monsterName.value || 'monster-request') || 'monster-request'}`;
+      const imageName = `${baseStem}.${activeImageExtension}`;
+      const textName = `${baseStem}.txt`;
+      const textBody = `Monster Card Request
+====================
+
+Upload the matching image file and paste the prompt below into ChatGPT.
+
+Image file: ${imageName}
+
+Monster name entered by child: ${monsterName.value.trim() || '(none)'}
+
+Child description:
+${desc}
+
+ChatGPT prompt to use:
+${prompt}
+`;
+
+      try {
+        downloadBlob(activeImageBlob, imageName);
+        const textBlob = new Blob([textBody], { type: 'text/plain;charset=utf-8' });
+        setTimeout(() => downloadBlob(textBlob, textName), 150);
+        setStatus(`Saved request files: ${textName} and ${imageName}`);
+        showToast('Files saved successfully');
+      } catch (err) {
+        setStatus(`Could not save request files: ${err.message}`, true);
+      }
+    }
+
+    importBtn.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  activeImageBlob = file;
+  activeImageExtension = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
+  activeImageFileName = file.name;
+  const url = URL.createObjectURL(file);
+  showSavedImage(url);
+  if (!cameraStream) {
+    resetLargePreview();
+  }
+  saveRequestBtn.disabled = !activeImageBlob;
+  setStatus(`Loaded drawing: ${file.name}`);
+});
+
+    cameraBtn.addEventListener('click', startCamera);
+    stopCameraBtn.addEventListener('click', () => stopCamera(true));
+
+    snapBtn.addEventListener('click', async () => {
+  if (!previewVideo.srcObject) {
+    setStatus('Start the camera first.', true);
+    return;
+  }
+  const videoWidth = previewVideo.videoWidth || 1280;
+  const videoHeight = previewVideo.videoHeight || 720;
+  captureCanvas.width = videoWidth;
+  captureCanvas.height = videoHeight;
+  const ctx = captureCanvas.getContext('2d');
+  ctx.drawImage(previewVideo, 0, 0, videoWidth, videoHeight);
+  cameraFlash.classList.remove('active');
+  void cameraFlash.offsetWidth;
+  cameraFlash.classList.add('active');
+  const blob = await new Promise(resolve => captureCanvas.toBlob(resolve, 'image/png'));
+  activeImageBlob = blob;
+  activeImageExtension = 'png';
+  activeImageFileName = 'webcam-capture.png';
+  const url = URL.createObjectURL(blob);
+  animateCaptureToSaved(url);
+  setTimeout(() => showSavedImage(url), 180);
+  saveRequestBtn.disabled = !activeImageBlob;
+  setStatus('Picture captured from the camera.');
+});
+
+    buildPromptBtn.addEventListener('click', () => {
+      buildPrompt();
+      saveRequestBtn.disabled = !activeImageBlob;
+    });
+
+    copyPromptBtn.addEventListener('click', async () => {
+      const prompt = currentPrompt || buildPrompt();
+      if (!prompt) return;
+      try {
+        await navigator.clipboard.writeText(prompt);
+        setStatus('Prompt copied to clipboard.');
+      } catch (err) {
+        setStatus(`Could not copy prompt: ${err.message}`, true);
+      }
+    });
+
+    clearTextBtn.addEventListener('click', () => {
+      descriptionBox.value = '';
+      monsterName.value = '';
+      currentPrompt = '';
+      promptPreview.textContent = 'Your final ChatGPT prompt will appear here.';
+      copyPromptBtn.disabled = true;
+      saveRequestBtn.disabled = !activeImageBlob;
+      setStatus('Text cleared.');
+    });
+
+    nameMicBtn.addEventListener('click', () => startListening(monsterName));
+    descriptionMicBtn.addEventListener('click', () => startListening(descriptionBox));
+
+    selectFolderBtn.addEventListener('click', selectFolder);
+    saveRequestBtn.addEventListener('click', saveRequestFiles);
+
+    window.addEventListener('beforeunload', () => {
+      stopCamera(false);
+      if (recognition && isListening) {
+        recognition.stop();
+      }
+    });
+
+    setMicButtons();
+  </script>
+</body>
+</html>

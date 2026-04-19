@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monster Card Studio</title>
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Local Monster Maker</p>
+        <h1>Monster Card Studio</h1>
+        <p class="hero-copy">
+          Draw it, describe it, generate the finished bordered card, then save or print it right here on this Mac.
+        </p>
+      </div>
+      <div class="hero-status" id="healthBadge">Checking local app...</div>
+    </header>
+
+    <div class="status-banner" id="statusBanner">Ready.</div>
+    <div class="loading-banner" id="loadingBanner" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <div class="loading-copy">
+        <strong id="loadingTitle">Generating card...</strong>
+        <div class="loading-bar"><div class="loading-bar-fill"></div></div>
+        <p id="loadingMessage">OpenAI is turning the drawing into a finished monster card.</p>
+      </div>
+    </div>
+
+    <nav class="tab-row" aria-label="Main views">
+      <button class="tab active" data-tab="createTab">Create Card</button>
+      <button class="tab" data-tab="libraryTab">Saved Cards</button>
+      <button class="tab" data-tab="printTab">Print Sheet</button>
+    </nav>
+
+    <main>
+      <section class="tab-panel active" id="createTab">
+        <div class="layout-grid">
+          <section class="panel">
+            <h2>1. Drawing</h2>
+            <div class="preview-shell">
+              <div class="preview-box" id="previewBox">
+                <img id="drawingPreview" alt="Drawing preview" hidden />
+                <video id="cameraPreview" autoplay playsinline muted hidden></video>
+                <div class="camera-badge" id="cameraBadge" hidden>Camera is live</div>
+                <div class="camera-controls" id="cameraControls" hidden>
+                  <button id="takePictureBtn" class="button warn" disabled>Take Picture</button>
+                  <button id="stopCameraBtn" class="button danger" disabled>Stop Camera</button>
+                </div>
+                <div class="flash" id="cameraFlash"></div>
+              </div>
+              <div class="capture-card">
+                <strong>Captured / Selected Image</strong>
+                <div class="capture-mini" id="captureMini">
+                  <img id="capturePreview" alt="Captured or selected image" hidden />
+                </div>
+                <p class="tiny">The camera stays large while the selected image stays in its own smaller box.</p>
+              </div>
+            </div>
+            <div class="button-row">
+              <input id="fileInput" type="file" accept="image/*" hidden />
+              <button id="importBtn" class="button secondary">Import Drawing</button>
+              <button id="startCameraBtn" class="button">Start Camera</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2>2. Describe Your Monster</h2>
+            <div class="field">
+              <label for="monsterName">Monster Name</label>
+              <div class="field-inline">
+                <input id="monsterName" type="text" maxlength="60" />
+                <button id="nameMicBtn" class="button mic-btn">Mic Name</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="descriptionBox">Monster Description</label>
+              <div class="field-inline">
+                <textarea id="descriptionBox" rows="8"></textarea>
+                <button id="descriptionMicBtn" class="button mic-btn">Mic Description</button>
+              </div>
+            </div>
+            <div class="button-row">
+              <button id="clearTextBtn" class="button secondary">Clear Text</button>
+              <button id="generateBtn" class="button primary">Generate</button>
+            </div>
+            <div class="prompt-card">
+              <h3>Prompt Preview</h3>
+              <pre id="promptPreview"></pre>
+            </div>
+          </section>
+        </div>
+
+        <div class="layout-grid results-grid">
+          <section class="panel">
+            <h2>3. Finished Card</h2>
+            <div class="result-stage">
+              <img id="resultCardPreview" alt="Finished monster card preview" hidden />
+            </div>
+            <div class="button-row">
+              <button id="saveCardBtn" class="button success" disabled>Save Card</button>
+              <button id="printCardBtn" class="button secondary" disabled>Print Card</button>
+              <button id="addToSheetBtn" class="button" disabled>Add to Print Sheet</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2>4. Generated Card Preview</h2>
+            <div class="art-stage">
+              <img id="artworkPreview" alt="Generated artwork preview" hidden />
+            </div>
+            <p class="tiny">
+              The local app keeps the OpenAI key on the backend only. The browser talks only to localhost.
+            </p>
+          </section>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="libraryTab">
+        <div class="panel">
+          <div class="section-head">
+            <h2>Saved Cards</h2>
+            <button id="refreshLibraryBtn" class="button secondary">Refresh</button>
+          </div>
+          <div class="library-grid" id="libraryGrid"></div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="printTab">
+        <div class="layout-grid print-layout">
+          <section class="panel">
+            <h2>Choose a Card For The 3x3 Sheet</h2>
+            <p class="tiny">Pick one saved card, then turn each print position on or off with the 1 through 9 buttons.</p>
+            <div class="library-grid compact" id="sheetCardLibrary"></div>
+          </section>
+          <section class="panel">
+            <h2>Letter Print Sheet Preview</h2>
+            <div class="slot-picker" id="slotPicker"></div>
+            <div class="sheet-shell">
+              <div class="print-sheet" id="printSheet">
+                <div class="sheet-grid" id="sheetGrid"></div>
+              </div>
+            </div>
+            <div class="button-row">
+              <button id="saveSheetBtn" class="button secondary">Save Sheet Layout</button>
+              <button id="printSheetBtn" class="button primary">Print Sheet</button>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <canvas id="captureCanvas" hidden></canvas>
+  <script src="/assets/app.js"></script>
+</body>
+</html>

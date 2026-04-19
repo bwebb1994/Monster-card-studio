@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monster Card Print Sheet Tool</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1f2937;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #38bdf8;
+      --border: #334155;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --page-w: 8.5in;
+      --page-h: 11in;
+      --card-w: 2.25in;
+      --card-h: 3.25in;
+      --gap-x: 0.2in;
+      --gap-y: 0.15in;
+      --sheet-pad-x: 0.525in;
+      --sheet-pad-y: 0.625in;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, #020617 0%, #0f172a 100%);
+      color: var(--text);
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      border-right: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.96);
+      padding: 20px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: auto;
+    }
+
+    .main {
+      padding: 24px;
+      overflow: auto;
+    }
+
+    h1 {
+      font-size: 24px;
+      margin: 0 0 10px;
+    }
+
+    h2 {
+      font-size: 16px;
+      margin: 24px 0 10px;
+    }
+
+    p, li {
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .card {
+      background: rgba(17, 24, 39, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+
+    .dropzone {
+      border: 2px dashed #475569;
+      border-radius: 16px;
+      padding: 18px;
+      background: rgba(30, 41, 59, 0.65);
+    }
+
+    .dropzone.active {
+      border-color: var(--accent);
+      background: rgba(14, 165, 233, 0.08);
+    }
+
+    .buttons {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid #2563eb;
+      background: linear-gradient(180deg, #3b82f6, #2563eb);
+      color: white;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: linear-gradient(180deg, #374151, #1f2937);
+      border-color: #475569;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .tiny {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .status {
+      margin-top: 12px;
+      font-size: 13px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(2, 132, 199, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #e0f2fe;
+    }
+
+    .status.ok {
+      background: rgba(34, 197, 94, 0.12);
+      border-color: rgba(34, 197, 94, 0.28);
+      color: #dcfce7;
+    }
+
+    .status.warn {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.28);
+      color: #fef3c7;
+    }
+
+    .previewWrap {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .singlePreview {
+      width: 100%;
+      aspect-ratio: 2.25 / 3.25;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0b1120;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .singlePreview img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+      background: white;
+    }
+
+    .singlePreview .placeholder {
+      padding: 16px;
+      text-align: center;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    .sheetShell {
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: auto;
+    }
+
+    .printSheet {
+      position: relative;
+      width: var(--page-w);
+      height: var(--page-h);
+      background: white;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+      color: black;
+    }
+
+    .sheetGrid {
+      position: absolute;
+      left: var(--sheet-pad-x);
+      top: var(--sheet-pad-y);
+      width: calc(var(--page-w) - (var(--sheet-pad-x) * 2));
+      height: calc(var(--page-h) - (var(--sheet-pad-y) * 2));
+      display: grid;
+      grid-template-columns: repeat(3, var(--card-w));
+      grid-template-rows: repeat(3, var(--card-h));
+      gap: var(--gap-y) var(--gap-x);
+      justify-content: center;
+      align-content: center;
+    }
+
+    .sheetCard {
+      width: var(--card-w);
+      height: var(--card-h);
+      border: 1px solid rgba(0,0,0,0.16);
+      overflow: hidden;
+      background: #f8fafc;
+      position: relative;
+    }
+
+    .sheetCard img {
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      display: block;
+      background: white;
+    }
+
+    .sheetCard.empty {
+      display: grid;
+      place-items: center;
+      color: #64748b;
+      font-size: 13px;
+      background: repeating-linear-gradient(
+        45deg,
+        #f8fafc,
+        #f8fafc 10px,
+        #eef2f7 10px,
+        #eef2f7 20px
+      );
+    }
+
+    .cutline {
+      position: absolute;
+      background: rgba(0,0,0,0.35);
+    }
+
+    .cutline.v { width: 1px; height: calc(var(--card-h) * 3 + var(--gap-y) * 2); top: var(--sheet-pad-y); }
+    .cutline.h { height: 1px; width: calc(var(--card-w) * 3 + var(--gap-x) * 2); left: var(--sheet-pad-x); }
+
+    .meta {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .slotBtn {
+      border: 1px solid #475569;
+      background: linear-gradient(180deg, #1e293b, #0f172a);
+      color: #e2e8f0;
+      border-radius: 12px;
+      min-height: 58px;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+    }
+
+    .slotBtn:hover {
+      transform: translateY(-1px);
+    }
+
+    .slotBtn.active {
+      border-color: #22c55e;
+      background: linear-gradient(180deg, rgba(34,197,94,0.28), rgba(22,163,74,0.22));
+      color: #dcfce7;
+      box-shadow: inset 0 0 0 1px rgba(34,197,94,0.18);
+    }
+
+    .slotBtn.inactive {
+      border-color: #475569;
+      background: linear-gradient(180deg, #1f2937, #111827);
+      color: #94a3b8;
+    }
+
+    .row {
+      display: grid;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    input[type="number"],
+    select {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: white;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0b1220;
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .footerNote {
+      margin-top: 18px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    @media (max-width: 1100px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .previewWrap { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      @page {
+        size: letter portrait;
+        margin: 0;
+      }
+
+      html, body {
+        background: white !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .sidebar,
+      .singlePreview,
+      .placeholder,
+      .previewWrap > .card:not(.printArea),
+      .printArea > h2,
+      .printArea > p {
+        display: none !important;
+      }
+
+      .app,
+      .main,
+      .previewWrap,
+      .printArea,
+      .sheetShell {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        background: white !important;
+        box-shadow: none !important;
+      }
+
+      .printSheet {
+        box-shadow: none !important;
+        margin: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <h1>Monster Card Print Sheet</h1>
+      <p>Paste a finished card image, then print a 9-card Letter sheet at exact trading-card size.</p>
+
+      <div class="card dropzone" id="dropzone">
+        <strong>Paste or drop your card image</strong>
+        <p>Fastest method: click anywhere on this page, then press <span class="kbd">Ctrl</span> + <span class="kbd">V</span>.</p>
+        <div class="buttons">
+          <button id="pasteBtn" class="secondary">Paste Image From Clipboard</button>
+          <button id="chooseBtn" class="secondary">Choose Image File</button>
+          <input id="fileInput" type="file" accept="image/*" hidden />
+        </div>
+        <div id="status" class="status">Waiting for an image.</div>
+      </div>
+
+      <div class="card meta">
+        <div class="row">
+          <label>Card slots to print</label>
+          <div id="slotPicker" style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;"></div>
+          <div class="tiny">Click any box to turn that card slot on or off. Enabled boxes will print in their matching positions on the page.</div>
+        </div>
+        <div class="row">
+          <label for="zoomMode">Image fit inside each card</label>
+          <select id="zoomMode">
+            <option value="fill">Fill card completely</option>
+            <option value="contain">Fit whole image inside card</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="copies">Browser print copies</label>
+          <input id="copies" type="number" min="1" max="99" value="1" />
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;">Quick workflow</h2>
+        <p>1. Copy your card image</p>
+        <p>2. Press <span class="kbd">Ctrl</span> + <span class="kbd">V</span></p>
+        <p>3. Click <strong>Print / Save as PDF</strong></p>
+        <p>4. In print settings, use <strong>Letter</strong> and <strong>Actual Size / 100%</strong></p>
+        <div class="buttons">
+          <button id="printBtn" disabled>Print / Save as PDF</button>
+          <button id="clearBtn" class="secondary" disabled>Clear Image</button>
+        </div>
+        <div class="footerNote">Tip: If your browser offers “Fit to page,” turn it off.</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="previewWrap">
+        <div class="card">
+          <h2 style="margin-top:0;">Single card preview</h2>
+          <div class="singlePreview" id="singlePreview">
+            <div class="placeholder" id="placeholder">Your pasted card will appear here.</div>
+            <img id="previewImg" alt="Card preview" />
+          </div>
+        </div>
+
+        <div class="card printArea">
+          <h2 style="margin-top:0;">Letter print sheet preview</h2>
+          <p class="tiny">Each card slot is exactly 2.25&quot; × 3.25&quot;. The page is 8.5&quot; × 11&quot;.</p>
+          <div class="sheetShell">
+            <section class="printSheet" id="printSheet">
+              <div class="sheetGrid" id="sheetGrid"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const state = {
+      imageSrc: null,
+      slots: [true, true, true, true, true, true, true, true, true],
+    };
+
+    const dropzone = document.getElementById('dropzone');
+    const statusEl = document.getElementById('status');
+    const previewImg = document.getElementById('previewImg');
+    const placeholder = document.getElementById('placeholder');
+    const fileInput = document.getElementById('fileInput');
+    const chooseBtn = document.getElementById('chooseBtn');
+    const pasteBtn = document.getElementById('pasteBtn');
+    const printBtn = document.getElementById('printBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const sheetGrid = document.getElementById('sheetGrid');
+    const slotPicker = document.getElementById('slotPicker');
+    const zoomMode = document.getElementById('zoomMode');
+    const copiesInput = document.getElementById('copies');
+
+    function setStatus(message, type = '') {
+      statusEl.textContent = message;
+      statusEl.className = `status ${type}`.trim();
+    }
+
+    function updateButtons(enabled) {
+      printBtn.disabled = !enabled;
+      clearBtn.disabled = !enabled;
+    }
+
+    function renderSlotPicker() {
+      slotPicker.innerHTML = '';
+      state.slots.forEach((enabled, index) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `slotBtn ${enabled ? 'active' : 'inactive'}`;
+        btn.textContent = String(index + 1);
+        btn.title = enabled ? `Card slot ${index + 1} enabled` : `Card slot ${index + 1} disabled`;
+        btn.addEventListener('click', () => {
+          state.slots[index] = !state.slots[index];
+          renderSlotPicker();
+          renderSheet();
+        });
+        slotPicker.appendChild(btn);
+      });
+    }
+
+    function renderSheet() {
+      sheetGrid.innerHTML = '';
+
+      for (let i = 0; i < 9; i += 1) {
+        const cell = document.createElement('div');
+        cell.className = 'sheetCard';
+
+        if (state.imageSrc && state.slots[i]) {
+          const img = document.createElement('img');
+          img.src = state.imageSrc;
+          img.alt = `Card ${i + 1}`;
+          img.style.objectFit = zoomMode.value === 'contain' ? 'contain' : 'fill';
+          cell.appendChild(img);
+        } else {
+          cell.classList.add('empty');
+          cell.textContent = state.slots[i] ? 'Loading...' : 'Disabled';
+        }
+
+        sheetGrid.appendChild(cell);
+      }
+    }
+
+    function loadImage(src) {
+      state.imageSrc = src;
+      previewImg.src = src;
+      previewImg.style.display = 'block';
+      placeholder.style.display = 'none';
+      renderSlotPicker();
+    renderSheet();
+      updateButtons(true);
+      setStatus('Image loaded. Ready to print.', 'ok');
+    }
+
+    function clearImage() {
+      state.imageSrc = null;
+      previewImg.removeAttribute('src');
+      previewImg.style.display = 'none';
+      placeholder.style.display = 'block';
+      renderSheet();
+      updateButtons(false);
+      setStatus('Waiting for an image.');
+    }
+
+    async function tryClipboardRead() {
+      if (!navigator.clipboard || !window.ClipboardItem) {
+        setStatus('Clipboard read is not supported here. Use Ctrl+V or Choose Image File.', 'warn');
+        return;
+      }
+
+      try {
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          const imageType = item.types.find(type => type.startsWith('image/'));
+          if (imageType) {
+            const blob = await item.getType(imageType);
+            loadImage(URL.createObjectURL(blob));
+            return;
+          }
+        }
+        setStatus('Clipboard did not contain an image. Copy the card image first, then try again.', 'warn');
+      } catch (error) {
+        setStatus('Clipboard access was blocked. Try clicking the page first, or just press Ctrl+V.', 'warn');
+      }
+    }
+
+    function handleFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        setStatus('That file is not an image.', 'warn');
+        return;
+      }
+      loadImage(URL.createObjectURL(file));
+    }
+
+    document.addEventListener('paste', (event) => {
+      const items = event.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            handleFile(file);
+            event.preventDefault();
+            return;
+          }
+        }
+      }
+      setStatus('Nothing pasted yet. Copy an image first, then press Ctrl+V.', 'warn');
+    });
+
+    dropzone.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      dropzone.classList.add('active');
+    });
+
+    dropzone.addEventListener('dragleave', () => {
+      dropzone.classList.remove('active');
+    });
+
+    dropzone.addEventListener('drop', (event) => {
+      event.preventDefault();
+      dropzone.classList.remove('active');
+      const file = event.dataTransfer?.files?.[0];
+      if (file) handleFile(file);
+    });
+
+    chooseBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => handleFile(fileInput.files?.[0]));
+    pasteBtn.addEventListener('click', tryClipboardRead);
+    clearBtn.addEventListener('click', clearImage);
+        zoomMode.addEventListener('change', renderSheet);
+
+    printBtn.addEventListener('click', () => {
+      const copies = Math.max(1, Math.min(99, Number(copiesInput.value) || 1));
+      copiesInput.value = String(copies);
+      setStatus(`Opening print dialog. Set copies to ${copies} in the print window if needed.`, 'ok');
+      window.print();
+    });
+
+    renderSheet();
+  </script>
+</body>
+</html>
